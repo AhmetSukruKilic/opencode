@@ -510,6 +510,33 @@ export type VcsFileStatus = {
 
 export type VcsBranchList = Array<string>
 
+export type ReviewGraphStatus = "added" | "modified" | "removed"
+
+export type ReviewGraphMark = { verdict?: "accepted" | "declined"; comment?: string }
+
+export type ReviewGraphEdge = { from: string; to: string; via: "import" | "service" }
+
+export type ReviewGraphUse = { row: string; file: string; line: number; within?: string; code: string }
+
+export type ReviewGraphFile = { lines: Array<{ status: "same" | "added" | "removed"; text: string; row?: string }> }
+
+export type ReviewGraphCommit = { id: string; title: string; time: number }
+
+export type ReviewGraphPull = {
+  number: number
+  title: string
+  url: string
+  repo: string
+  state: "OPEN" | "CLOSED" | "MERGED"
+  draft: boolean
+  author: string
+  account: string
+  canWrite: boolean
+  head: string
+  base: string
+  checkedOut: boolean
+}
+
 export type WebSearchID = string
 
 export type WebSearchResult = { url: string; title?: string; content?: string; time: { published?: number } }
@@ -577,6 +604,17 @@ export type PluginGuiBundle = {
 export type AutomationTarget =
   | { session: SessionID; subagent?: never; model?: never }
   | { subagent: AgentID; session?: never; model?: string }
+
+export type ReviewGraphReason = {
+  rows: Array<string>
+  prompt?: string
+  request: string
+  why: string
+  before: string
+  after: string
+  sessionID: SessionID
+  time: number
+}
 
 export type SessionForkBoundary =
   | { type: "before"; messageID: SessionMessageID }
@@ -1347,6 +1385,23 @@ export type PushDeviceSettings = { default: PushLevel }
 export type PushBell = { level: PushLevel; until?: number }
 
 export type VcsInfo = { provider?: string; branch: VcsBranch }
+
+export type ReviewGraphRow = {
+  id: string
+  file: string
+  name: string
+  kind: string
+  status: ReviewGraphStatus
+  test: boolean
+  additions: number
+  deletions: number
+  patch: string
+  unexplained?: number
+  key?: string
+  mark?: ReviewGraphMark
+}
+
+export type ReviewGraphUses = { uses: Array<ReviewGraphUse>; capped: boolean }
 
 export type WebSearchProvider = { id: WebSearchID; name: string }
 
@@ -2805,6 +2860,15 @@ export type PushDevice = {
   time: { created: number; updated: number }
 }
 
+export type ReviewGraphInfo = {
+  root: string
+  title: string
+  rows: Array<ReviewGraphRow>
+  edges: Array<ReviewGraphEdge>
+  unlisted: Array<string>
+  reasons: Array<ReviewGraphReason>
+}
+
 export type SessionInboxMove = {
   id: SessionMessageID
   sessionID: SessionID
@@ -3171,6 +3235,7 @@ export type ConfigEntry =
           rich_media?: boolean
           mcp_apps?: boolean
           sidebar_multi_select?: boolean
+          review_graph?: boolean
           video_generate?:
             | boolean
             | { model?: ConfigModelShort | { providerID: string; model: string; variant?: string }; duration?: number }
@@ -5840,6 +5905,72 @@ export type VcsDiffInput = {
 }
 
 export type VcsDiffOutput = { location: LocationPublicRef; data: Array<FileDiffInfo> }
+
+export type ExperimentalServerReviewGraphInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+
+export type ExperimentalServerReviewGraphOutput = { location: LocationPublicRef; data: ReviewGraphInfo }
+
+export type ExperimentalServerReviewUsesInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+
+export type ExperimentalServerReviewUsesOutput = { location: LocationPublicRef; data: ReviewGraphUses }
+
+export type ExperimentalServerReviewFileInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+  readonly path: string
+}
+
+export type ExperimentalServerReviewFileOutput = { location: LocationPublicRef; data: ReviewGraphFile }
+
+export type ExperimentalServerReviewCommitsInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+
+export type ExperimentalServerReviewCommitsOutput = { location: LocationPublicRef; data: Array<ReviewGraphCommit> }
+
+export type ExperimentalServerReviewMarkInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly key: string
+  readonly verdict?: "accepted" | "declined" | undefined
+  readonly comment?: string | undefined
+}
+
+export type ExperimentalServerReviewMarkOutput = void
+
+export type ExperimentalServerReviewPullInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly pull: string
+}
+
+export type ExperimentalServerReviewPullOutput = { location: LocationPublicRef; data: ReviewGraphPull }
+
+export type ExperimentalServerReviewSubmitInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly pull: string
+  readonly head: string
+  readonly account: string
+  readonly event: "approve" | "request_changes" | "comment"
+  readonly body: string
+  readonly comments: ReadonlyArray<{
+    readonly path: string
+    readonly line: number
+    readonly side: "LEFT" | "RIGHT"
+    readonly body: string
+  }>
+}
+
+export type ExperimentalServerReviewSubmitOutput = { location: LocationPublicRef; data: { url: string } }
 
 export type DebugHeapDumpInput = { readonly directory?: string | undefined }
 

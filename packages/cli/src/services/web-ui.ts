@@ -3,6 +3,7 @@ import { Effect, FileSystem } from "effect"
 import { HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { createHash } from "node:crypto"
 import { load, type AssetMap, type BrotliMap } from "../app-assets"
+import { ReviewGraphPage } from "./review-graph-page"
 
 export const handler = Effect.fn("cli.web-ui.handler")(function* (options?: {
   readonly assets?: AssetMap
@@ -34,6 +35,10 @@ export const handler = Effect.fn("cli.web-ui.handler")(function* (options?: {
         return yield* api.pipe(
           Effect.catchIf(isRouteNotFound, () => Effect.succeed(HttpServerResponse.empty({ status: 404 }))),
         )
+      // Served from its own strings, so it works in builds without the web app.
+      if (url.pathname === "/review-graph") return reviewGraph(ReviewGraphPage.html, "text/html; charset=utf-8")
+      if (url.pathname === "/review-graph.js")
+        return reviewGraph(ReviewGraphPage.script, "text/javascript; charset=utf-8")
       return yield* assets.pipe(
         Effect.flatMap((loaded) =>
           serveUI(request, url, loaded.files, loaded.brotli, loaded.immutable ? etags : undefined),
@@ -41,6 +46,18 @@ export const handler = Effect.fn("cli.web-ui.handler")(function* (options?: {
       )
     })
 })
+
+function reviewGraph(body: string, contentType: string) {
+  return HttpServerResponse.text(body, {
+    contentType,
+    headers: {
+      "cache-control": "no-cache",
+      "content-security-policy": csp(),
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+    },
+  })
+}
 
 function serveUI(
   request: HttpServerRequest.HttpServerRequest,

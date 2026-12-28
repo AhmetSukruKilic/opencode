@@ -15,6 +15,7 @@ import { FileAccess } from "../../file-access.js"
 import { FileMutation } from "../../file-mutation.js"
 import { FileWrite } from "../../file-write.js"
 import { Permission } from "../../permission.js"
+import { ChangeReason } from "./change-reason.js"
 import { fileDiff } from "./file-diff.js"
 
 export const name = "edit"
@@ -303,7 +304,7 @@ export const Plugin = {
             : { codemode: false, permission: "edit" },
           description:
             "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
-          input: Input,
+          input: ChangeReason.input(Input, flags.current().review_graph.enabled),
           output: Output,
           execute: (input, context) => {
             return Effect.gen(function* () {
@@ -391,7 +392,7 @@ export const Plugin = {
                   : fileDiff(result.resource, source, formatted)
               return {
                 output: `Edited ${result.resource} (${replacements} replacement${replacements === 1 ? "" : "s"})`,
-                metadata: { files: [diff] },
+                metadata: { files: ChangeReason.attach([diff], input) },
               }
             }).pipe(fileMutation.withLock([input.path]), Effect.mapError(toolFailure(`Unable to edit ${input.path}`)))
           },

@@ -377,6 +377,20 @@ import type {
   VcsBranchListOutput,
   VcsDiffInput,
   VcsDiffOutput,
+  ExperimentalServerReviewGraphInput,
+  ExperimentalServerReviewGraphOutput,
+  ExperimentalServerReviewUsesInput,
+  ExperimentalServerReviewUsesOutput,
+  ExperimentalServerReviewFileInput,
+  ExperimentalServerReviewFileOutput,
+  ExperimentalServerReviewCommitsInput,
+  ExperimentalServerReviewCommitsOutput,
+  ExperimentalServerReviewMarkInput,
+  ExperimentalServerReviewMarkOutput,
+  ExperimentalServerReviewPullInput,
+  ExperimentalServerReviewPullOutput,
+  ExperimentalServerReviewSubmitInput,
+  ExperimentalServerReviewSubmitOutput,
   DebugHeapDumpInput,
   DebugHeapDumpOutput,
   DebugLocationListOutput,
@@ -2423,6 +2437,81 @@ const adaptGroupVcs = (raw: RawClient["server.vcs"]) => ({
   diff: EndpointVcsDiff(raw),
 })
 
+const EndpointExperimentalServerReviewGraph =
+  (raw: RawClient["server.review"]) => (input?: ExperimentalServerReviewGraphInput) =>
+    preserveEffect<ExperimentalServerReviewGraphOutput>()(
+      raw["experimental.review.graph"]({
+        query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerReviewUses =
+  (raw: RawClient["server.review"]) => (input?: ExperimentalServerReviewUsesInput) =>
+    preserveEffect<ExperimentalServerReviewUsesOutput>()(
+      raw["experimental.review.uses"]({
+        query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerReviewFile =
+  (raw: RawClient["server.review"]) => (input: ExperimentalServerReviewFileInput) =>
+    preserveEffect<ExperimentalServerReviewFileOutput>()(
+      raw["experimental.review.file"]({
+        query: { location: input["location"], commit: input["commit"], base: input["base"], path: input["path"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerReviewCommits =
+  (raw: RawClient["server.review"]) => (input?: ExperimentalServerReviewCommitsInput) =>
+    preserveEffect<ExperimentalServerReviewCommitsOutput>()(
+      raw["experimental.review.commits"]({
+        query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerReviewMark =
+  (raw: RawClient["server.review"]) => (input: ExperimentalServerReviewMarkInput) =>
+    preserveEffect<ExperimentalServerReviewMarkOutput>()(
+      raw["experimental.review.mark"]({
+        query: { location: input["location"] },
+        payload: { key: input["key"], verdict: input["verdict"], comment: input["comment"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerReviewPull =
+  (raw: RawClient["server.review"]) => (input: ExperimentalServerReviewPullInput) =>
+    preserveEffect<ExperimentalServerReviewPullOutput>()(
+      raw["experimental.review.pull"]({ query: { location: input["location"], pull: input["pull"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalServerReviewSubmit =
+  (raw: RawClient["server.review"]) => (input: ExperimentalServerReviewSubmitInput) =>
+    preserveEffect<ExperimentalServerReviewSubmitOutput>()(
+      raw["experimental.review.submit"]({
+        query: { location: input["location"] },
+        payload: {
+          pull: input["pull"],
+          head: input["head"],
+          account: input["account"],
+          event: input["event"],
+          body: input["body"],
+          comments: input["comments"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const adaptGroupExperimentalServerReview = (raw: RawClient["server.review"]) => ({
+  graph: EndpointExperimentalServerReviewGraph(raw),
+  uses: EndpointExperimentalServerReviewUses(raw),
+  file: EndpointExperimentalServerReviewFile(raw),
+  commits: EndpointExperimentalServerReviewCommits(raw),
+  mark: EndpointExperimentalServerReviewMark(raw),
+  pull: EndpointExperimentalServerReviewPull(raw),
+  submit: EndpointExperimentalServerReviewSubmit(raw),
+})
+
 const EndpointDebugHeapDump = (raw: RawClient["server.debug"]) => (input?: DebugHeapDumpInput) =>
   preserveEffect<DebugHeapDumpOutput>()(
     raw["debug.heapDump"]({ query: { directory: input?.["directory"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2523,6 +2612,7 @@ const adaptClient = (raw: RawClient) => {
       integration: adaptGroupExperimentalIntegration(raw["server.integration"]),
       mcp: adaptGroupExperimentalMcp(raw["server.mcp"]),
       file: adaptGroupExperimentalFile(raw["server.fs"]),
+      "server.review": adaptGroupExperimentalServerReview(raw["server.review"]),
       migration: adaptGroupExperimentalMigration(raw["server.migration"]),
       usage: adaptGroupExperimentalUsage(raw["server.usage"]),
       flag: adaptGroupExperimentalFlag(raw["server.flag"]),

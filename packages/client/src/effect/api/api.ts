@@ -3218,6 +3218,173 @@ export interface VcsApi<E = never> {
   readonly diff: VcsDiffOperation<E>
 }
 
+export type ExperimentalServerReviewGraphInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+export type ExperimentalServerReviewGraphOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly root: string
+    readonly title: string
+    readonly rows: ReadonlyArray<{
+      readonly id: string
+      readonly file: string
+      readonly name: string
+      readonly kind: string
+      readonly status: "added" | "modified" | "removed"
+      readonly test: boolean
+      readonly additions: number
+      readonly deletions: number
+      readonly patch: string
+      readonly unexplained?: number | undefined
+      readonly key?: string | undefined
+      readonly mark?:
+        | { readonly verdict?: "accepted" | "declined" | undefined; readonly comment?: string | undefined }
+        | undefined
+    }>
+    readonly edges: ReadonlyArray<{ readonly from: string; readonly to: string; readonly via: "import" | "service" }>
+    readonly unlisted: ReadonlyArray<string>
+    readonly reasons: ReadonlyArray<{
+      readonly rows: ReadonlyArray<string>
+      readonly prompt?: string | undefined
+      readonly request: string
+      readonly why: string
+      readonly before: string
+      readonly after: string
+      readonly sessionID: Session.ID
+      readonly time: number
+    }>
+  }
+}
+export type ExperimentalServerReviewGraphOperation<E = never> = (
+  input?: ExperimentalServerReviewGraphInput,
+) => Effect.Effect<ExperimentalServerReviewGraphOutput, E>
+
+export type ExperimentalServerReviewUsesInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+export type ExperimentalServerReviewUsesOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly uses: ReadonlyArray<{
+      readonly row: string
+      readonly file: string
+      readonly line: number
+      readonly within?: string | undefined
+      readonly code: string
+    }>
+    readonly capped: boolean
+  }
+}
+export type ExperimentalServerReviewUsesOperation<E = never> = (
+  input?: ExperimentalServerReviewUsesInput,
+) => Effect.Effect<ExperimentalServerReviewUsesOutput, E>
+
+export type ExperimentalServerReviewFileInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+  readonly path: string
+}
+export type ExperimentalServerReviewFileOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly lines: ReadonlyArray<{
+      readonly status: "same" | "added" | "removed"
+      readonly text: string
+      readonly row?: string | undefined
+    }>
+  }
+}
+export type ExperimentalServerReviewFileOperation<E = never> = (
+  input: ExperimentalServerReviewFileInput,
+) => Effect.Effect<ExperimentalServerReviewFileOutput, E>
+
+export type ExperimentalServerReviewCommitsInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly commit?: string | undefined
+  readonly base?: string | undefined
+}
+export type ExperimentalServerReviewCommitsOutput = {
+  readonly location: Location.PublicRef
+  readonly data: ReadonlyArray<{ readonly id: string; readonly title: string; readonly time: number }>
+}
+export type ExperimentalServerReviewCommitsOperation<E = never> = (
+  input?: ExperimentalServerReviewCommitsInput,
+) => Effect.Effect<ExperimentalServerReviewCommitsOutput, E>
+
+export type ExperimentalServerReviewMarkInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly key: string
+  readonly verdict?: "accepted" | "declined" | undefined
+  readonly comment?: string | undefined
+}
+export type ExperimentalServerReviewMarkOutput = void
+export type ExperimentalServerReviewMarkOperation<E = never> = (
+  input: ExperimentalServerReviewMarkInput,
+) => Effect.Effect<ExperimentalServerReviewMarkOutput, E>
+
+export type ExperimentalServerReviewPullInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly pull: string
+}
+export type ExperimentalServerReviewPullOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly number: number
+    readonly title: string
+    readonly url: string
+    readonly repo: string
+    readonly state: "OPEN" | "CLOSED" | "MERGED"
+    readonly draft: boolean
+    readonly author: string
+    readonly account: string
+    readonly canWrite: boolean
+    readonly head: string
+    readonly base: string
+    readonly checkedOut: boolean
+  }
+}
+export type ExperimentalServerReviewPullOperation<E = never> = (
+  input: ExperimentalServerReviewPullInput,
+) => Effect.Effect<ExperimentalServerReviewPullOutput, E>
+
+export type ExperimentalServerReviewSubmitInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly pull: string
+  readonly head: string
+  readonly account: string
+  readonly event: "approve" | "request_changes" | "comment"
+  readonly body: string
+  readonly comments: ReadonlyArray<{
+    readonly path: string
+    readonly line: number
+    readonly side: "LEFT" | "RIGHT"
+    readonly body: string
+  }>
+}
+export type ExperimentalServerReviewSubmitOutput = {
+  readonly location: Location.PublicRef
+  readonly data: { readonly url: string }
+}
+export type ExperimentalServerReviewSubmitOperation<E = never> = (
+  input: ExperimentalServerReviewSubmitInput,
+) => Effect.Effect<ExperimentalServerReviewSubmitOutput, E>
+
+export interface ExperimentalServerReviewApi<E = never> {
+  readonly graph: ExperimentalServerReviewGraphOperation<E>
+  readonly uses: ExperimentalServerReviewUsesOperation<E>
+  readonly file: ExperimentalServerReviewFileOperation<E>
+  readonly commits: ExperimentalServerReviewCommitsOperation<E>
+  readonly mark: ExperimentalServerReviewMarkOperation<E>
+  readonly pull: ExperimentalServerReviewPullOperation<E>
+  readonly submit: ExperimentalServerReviewSubmitOperation<E>
+}
+
 export type DebugHeapDumpInput = { readonly directory?: string | undefined }
 export type DebugHeapDumpOutput = {
   readonly path: string
@@ -3593,6 +3760,7 @@ export interface AppApi<E = never> {
     readonly integration: ExperimentalIntegrationApi<E>
     readonly mcp: ExperimentalMcpApi<E>
     readonly file: ExperimentalFileApi<E>
+    readonly "server.review": ExperimentalServerReviewApi<E>
     readonly migration: ExperimentalMigrationApi<E>
     readonly usage: ExperimentalUsageApi<E>
     readonly flag: ExperimentalFlagApi<E>

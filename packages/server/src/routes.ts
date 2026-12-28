@@ -30,6 +30,7 @@ import { ShellSelect } from "@opencode/core/shell/select"
 import { Shell } from "@opencode/core/shell"
 import { Job } from "@opencode/core/job"
 import { KV } from "@opencode/core/kv"
+import { AppProcess } from "@opencode/util/process"
 import { Mcp } from "@opencode/core/mcp/index"
 import { Global } from "@opencode/util/global"
 import { FSUtil } from "@opencode/util/fs-util"
@@ -85,6 +86,8 @@ const applicationServiceNodes = [
   FSUtil.node,
   Database.node,
   KV.node,
+  // Runs git and gh for pull request reviews.
+  AppProcess.node,
   Bus.node,
   // Before the jobs and sessions, so they are released after them: a shutdown's interrupted shell calls and jobs
   // still reach the daemon to stop their commands, and a command being created never falls back to spawning.

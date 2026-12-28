@@ -11,6 +11,7 @@ import { ToolFailure } from "@opencode/ai/effect"
 import { Effect, Schema } from "effect"
 import { FileWrite } from "../../file-write.js"
 import { Flag } from "../../flag.js"
+import { ChangeReason } from "./change-reason.js"
 
 export const name = "write"
 
@@ -52,13 +53,13 @@ export const Plugin = {
             : { codemode: false, permission: "edit" },
           description:
             "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
-          input: Input,
+          input: ChangeReason.input(Input, flags.current().review_graph.enabled),
           output: Output,
           execute: (input, context) =>
             fileWrite.write(input, context).pipe(
               Effect.map((written) => ({
                 output: `${written.existed ? "Wrote" : "Created"} file successfully: ${written.resource}`,
-                metadata: { files: [written.diff] },
+                metadata: { files: ChangeReason.attach([written.diff], input) },
               })),
               Effect.mapError((error) => new ToolFailure({ message: `Unable to write ${input.path}`, error })),
             ),

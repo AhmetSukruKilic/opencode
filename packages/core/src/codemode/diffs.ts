@@ -3,6 +3,7 @@ export * as CodeModeDiffs from "./diffs.js"
 import { Context, Effect, Option, Schema } from "effect"
 import type { Result } from "@opencode/schema/tool"
 import type { FileAccess } from "../file-access.js"
+import { ChangeReason } from "../tool/plugin/change-reason.js"
 import { fileDiff } from "../tool/plugin/file-diff.js"
 
 /** The most patch text an execute call keeps on its part; changes past it keep only their counts. */
@@ -19,6 +20,7 @@ export type File = {
   readonly additions?: number
   readonly deletions?: number
   readonly patch?: string
+  readonly reason?: ChangeReason.Info
 }
 
 export type Collector = ReturnType<typeof make>
@@ -29,6 +31,7 @@ const FileSchema = Schema.Struct({
   additions: Schema.optionalKey(Schema.Number),
   deletions: Schema.optionalKey(Schema.Number),
   patch: Schema.optionalKey(Schema.String),
+  reason: Schema.optionalKey(ChangeReason.Info),
 })
 
 /** What a collector holds, saved with a suspended run so its resume goes on from the same changes. */
@@ -109,6 +112,7 @@ const ChangedFile = Schema.Struct({
   additions: Schema.optional(Schema.Number),
   deletions: Schema.optional(Schema.Number),
   patch: Schema.optional(Schema.String),
+  reason: Schema.optional(ChangeReason.Info),
 })
 
 const decodeFiles = Schema.decodeUnknownOption(Schema.Struct({ files: Schema.Array(Schema.Unknown) }))
@@ -121,15 +125,17 @@ const decodeWrite = Schema.decodeUnknownOption(Schema.Struct({ path: Schema.Stri
  * an overwrite's counts aren't known without reading the file.
  */
 export const changes = (tool: string, input: unknown, result: Result): ReadonlyArray<File> => {
-  if (tool === "edit" || tool === "patch")
-    return Option.match(decodeFiles(result.metadata), {
-      onNone: () => [],
-      onSome: ({ files }) =>
-        files.flatMap((value) =>
-          Option.toArray(decodeFile(value)).map(({ status = "modified", ...file }) => ({ ...file, status })),
-        ),
-    })
+  const listed = Option.match(decodeFiles(result.metadata), {
+    onNone: () => [],
+    onSome: ({ files }) =>
+      files.flatMap((value) =>
+        Option.toArray(decodeFile(value)).map(({ status = "modified", ...file }) => ({ ...file, status })),
+      ),
+  })
+  if (tool === "edit" || tool === "patch") return listed
   if (tool !== "write") return []
+  // A reason is only useful with the lines it explains, which an overwrite's own input doesn't tell apart.
+  if (listed.some((file) => file.reason)) return listed
   const args = Option.getOrUndefined(decodeWrite(input))
   const match =
     typeof result.output === "string" ? /^(Created|Wrote) file successfully: (.+)$/.exec(result.output) : null

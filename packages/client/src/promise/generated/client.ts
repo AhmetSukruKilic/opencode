@@ -381,6 +381,20 @@ import type {
   VcsBranchListOutput,
   VcsDiffInput,
   VcsDiffOutput,
+  ExperimentalServerReviewGraphInput,
+  ExperimentalServerReviewGraphOutput,
+  ExperimentalServerReviewUsesInput,
+  ExperimentalServerReviewUsesOutput,
+  ExperimentalServerReviewFileInput,
+  ExperimentalServerReviewFileOutput,
+  ExperimentalServerReviewCommitsInput,
+  ExperimentalServerReviewCommitsOutput,
+  ExperimentalServerReviewMarkInput,
+  ExperimentalServerReviewMarkOutput,
+  ExperimentalServerReviewPullInput,
+  ExperimentalServerReviewPullOutput,
+  ExperimentalServerReviewSubmitInput,
+  ExperimentalServerReviewSubmitOutput,
   DebugHeapDumpInput,
   DebugHeapDumpOutput,
   DebugLocationListOutput,
@@ -2351,6 +2365,101 @@ export function make(options: ClientOptions) {
               successStatus: 204,
               declaredStatuses: [400, 401],
               empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      "server.review": {
+        graph: (input?: ExperimentalServerReviewGraphInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewGraphOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/review/graph`,
+              query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        uses: (input?: ExperimentalServerReviewUsesInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewUsesOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/review/uses`,
+              query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        file: (input: ExperimentalServerReviewFileInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewFileOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/review/file`,
+              query: { location: input["location"], commit: input["commit"], base: input["base"], path: input["path"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        commits: (input?: ExperimentalServerReviewCommitsInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewCommitsOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/review/commits`,
+              query: { location: input?.["location"], commit: input?.["commit"], base: input?.["base"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        mark: (input: ExperimentalServerReviewMarkInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewMarkOutput>(
+            {
+              method: "PUT",
+              path: `/api/experimental/review/mark`,
+              query: { location: input["location"] },
+              body: { key: input["key"], verdict: input["verdict"], comment: input["comment"] },
+              successStatus: 204,
+              declaredStatuses: [400, 401, 404],
+              empty: true,
+            },
+            requestOptions,
+          ),
+        pull: (input: ExperimentalServerReviewPullInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewPullOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/review/pull`,
+              query: { location: input["location"], pull: input["pull"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        submit: (input: ExperimentalServerReviewSubmitInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerReviewSubmitOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/review/submit`,
+              query: { location: input["location"] },
+              body: {
+                pull: input["pull"],
+                head: input["head"],
+                account: input["account"],
+                event: input["event"],
+                body: input["body"],
+                comments: input["comments"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
             },
             requestOptions,
           ),

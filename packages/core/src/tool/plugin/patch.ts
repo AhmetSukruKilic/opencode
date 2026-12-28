@@ -16,6 +16,7 @@ import { Patch } from "@opencode/util/patch"
 import { Permission } from "../../permission.js"
 import DESCRIPTION from "../patch.txt"
 import GRAMMAR from "../patch-grammar.txt"
+import { ChangeReason } from "./change-reason.js"
 import { fileDiff } from "./file-diff.js"
 
 export const name = "patch"
@@ -72,7 +73,7 @@ export const Plugin = {
               }
             : { codemode: false, permission: "edit" },
           description: DESCRIPTION,
-          input: Input,
+          input: ChangeReason.input(Input, flags.current().review_graph.enabled),
           freeform: { type: "lark", grammar: GRAMMAR },
           output: Output,
           execute: (input, context) => {
@@ -284,7 +285,7 @@ export const Plugin = {
                     (file) => `${file.status === "added" ? "A" : file.status === "deleted" ? "D" : "M"} ${file.file}`,
                   ),
                 ].join("\n"),
-                metadata: { files },
+                metadata: { files: ChangeReason.attach(files, input) },
               }
             }).pipe(fileMutation.withLock(lockTargets), Effect.mapError(toolFailure("Unable to apply patch")))
           },
