@@ -10,6 +10,7 @@ import {
   Show,
   useContext,
 } from "solid-js"
+import { getFilename } from "@opencode/util/path"
 import { motionTuning } from "../../motion-tuning"
 import { attachGeneratedAvatar } from "./animation"
 import { generateProjectIcon, GENERATED_PROJECT_ICON_STYLE, type GeneratedProjectIcon } from "./generated"
@@ -133,12 +134,8 @@ export function getProjectAvatarGenerated(project?: {
   return project.id && project.id !== "global" ? project.id : project.worktree || undefined
 }
 
-export const displayName = (project: { name?: string; worktree: string }) => {
-  const trimmed = project.worktree.replace(/[/\\]+$/, "")
-  const filename = trimmed.slice(Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1)
-
-  return project.name || filename || project.worktree
-}
+export const displayName = (project: { name?: string; worktree: string }) =>
+  project.name || getFilename(project.worktree) || project.worktree
 
 export interface ProjectAvatarProps extends ComponentProps<"div"> {
   fallback: string
