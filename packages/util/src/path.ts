@@ -1,14 +1,16 @@
+const trimSeparators = (path: string) => path.replace(/[/\\]+$/, "")
+
+const lastSeparator = (path: string) => Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"))
+
 export function getFilename(path: string | undefined) {
   if (!path) return ""
-  const trimmed = path.replace(/[/\\]+$/, "")
-  const index = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"))
-  return trimmed.slice(index + 1)
+  const trimmed = trimSeparators(path)
+  return trimmed.slice(lastSeparator(trimmed) + 1)
 }
 
 export function getDirectory(path: string | undefined) {
   if (!path) return ""
-  const trimmed = path.replace(/[/\\]+$/, "")
-  const parts = trimmed.split(/[/\\]/)
+  const parts = trimSeparators(path).split(/[/\\]/)
   return parts.slice(0, parts.length - 1).join("/") + "/"
 }
 
